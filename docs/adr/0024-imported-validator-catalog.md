@@ -3,8 +3,8 @@
 - **Decision status:** Accepted (2026-11-14; revised 2026-12-02)
 - **Implementation maturity:** `main` implements registration discovery, selection, Run binding, the
   `container-command/v1` executor, `validators run` over registrations and the `go-test-json/v1` result
-  interpreter, which both shipped `nvke/nvkectl` registrations declare, alongside the earlier provisional
-  slice (indexed catalog, typed `nvke-cli/v1` dispatch, `validators run --profile`) until §9 retires it.
+  interpreter, which both shipped `nvke/nvkectl` registrations declare; the earlier provisional slice is
+  removed (§9).
 - **Acceptance-test maturity:** No catalog execution against an actual upstream suite and no native-platform
   catalog acceptance is claimed.
 - **Deciders:** njhensley
@@ -210,11 +210,11 @@ Build Digests match. Raw SHA-256 records exact file integrity only; no new diges
 
 ### 9. Migrate in stages
 
-The model replaces the provisional slice in order: discovery, selection and binding, execution and results,
-then the `validators run` route. `validators list|describe` move from `--catalog <index>` to
-`--validator-catalog <dir>`. The index, `nvkr.dev/validator/v1` entries, the `nvke-cli/v1` adapter and
-`--profile` are removed once `validators run` has migrated and the shipped `nvke/nvkectl` registrations declare
-the CLI result interpreter, so retiring `--profile` never drops its skipped-test checks; profiles are never
+The model replaced the provisional slice in order: discovery, selection and binding, execution and results,
+then the `validators run` route. `validators list|describe` moved from `--catalog <index>` to
+`--validator-catalog <dir>`. Once `validators run` had migrated and the shipped `nvke/nvkectl` registrations
+declared the CLI result interpreter, the index, `nvkr.dev/validator/v1` entries, the `nvke-cli/v1` adapter and
+`--profile` were removed, so retiring `--profile` did not drop its skipped-test checks; profiles were never
 reinterpreted as Run bindings.
 `test --validation-config` (formerly `validate --config`) retains its separate diagnostic semantics; ADR-17 owns the command alias window.
 
