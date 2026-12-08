@@ -1,0 +1,63 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# Runs the validator catalog's acceptance matrix through `nvkr validators run`
+# on native Linux AMD64 and ARM64 hosted runners, and keeps every case's
+# ValidationResult, output and exit status as artifacts. It runs on a push
+# to this branch, which is not the fork's default branch, so the workflow
+# exists nowhere else; workflow_dispatch applies only once it is on a default
+# branch.
+name: M1 gate
+
+on:
+  push:
+    branches: [ci/m1-gate]
+  workflow_dispatch:
+
+# The NVKE source to build and test: NVKE #1578's head, a candidate upstream
+# revision, until its merge and a maintained pin refresh.
+env:
+  NVKE_COMMIT: 5cd165da3efb63afa44b5fff49acbee6a9199660
+  NVKE_TREE: dbb8431f67a9bcf7bd4c2e425e42078b934e2ead
+  NVKE_SOURCE_DATE_EPOCH: "1794268138"
+
+permissions:
+  contents: read
+
+# One gate run at a time; a second waits rather than cancelling the first.
+concurrency:
+  group: m1-gate
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    # Only on the fork that owns this branch, never on upstream.
+    if: github.repository == 'reebxu459/nvkr'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build nvkr
+        env:
+          GOTOOLCHAIN: local
+        run: go build -o bin/nvkr ./cmd/nvkr
+      - name: Run the gate matrix
+        run: .github/m1-gate/run.sh
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: m1-gate-${{ runner.arch }}-${{ github.run_id }}
+          path: .nvkr/m1-gate/results
+          retention-days: 90
+          if-no-files-found: error
